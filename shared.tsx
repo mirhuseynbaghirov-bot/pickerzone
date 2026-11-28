@@ -11,8 +11,8 @@ export const BRAND = {
   logoSrc: '/logo.png',
   disclosure: 'As an Amazon Associate and eBay Partner, I earn from qualifying purchases.',
   socials: [
-    { label: 'TikTok', href: 'https://tiktok.com/@pickerzone' },
-    { label: 'Instagram', href: 'https://instagram.com/pickerzone' },
+    { label: 'TikTok', href: 'https://www.tiktok.com/@verit0n' },
+    { label: 'Instagram', href: 'https://www.instagram.com/pickerzone01' },
   ],
 };
 
