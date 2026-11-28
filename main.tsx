@@ -11,6 +11,22 @@ import './style.css';
 const AdminPage = lazy(() => import('./admin'));
 document.documentElement.classList.add('js');
 
+type TikTokPixel = {
+  track: (event: string, params?: Record<string, string>) => void;
+};
+
+function trackAffiliateClick(p: Product) {
+  const ttq = (window as Window & { ttq?: TikTokPixel }).ttq;
+
+  if (!ttq) return;
+
+  ttq.track('ClickButton', {
+    content_id: p.id,
+    content_type: 'product',
+    content_name: p.title,
+  });
+}
+
 /* ───────── hooks ───────── */
 function useLocalStorage<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
@@ -270,7 +286,7 @@ function Spotlight({ product: p }: { product: Product }) {
           <p>{p.why}</p>
           <div className="meta"><span>{p.category}</span><span>Best for: {p.bestFor}</span></div>
           <div className="buy">
-            <a href={p.url} target="_blank" rel="nofollow sponsored noopener" className="pz-btn pz-btn-accent">{buyLabel(p)} <Arrow /></a>
+            <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="pz-btn pz-btn-accent">{buyLabel(p)} <Arrow /></a>
           </div>
         </div>
       </article>
@@ -294,7 +310,7 @@ function ProductCard({ product: p, index, saved, comparing, highlighted, onSave,
         {p.bestFor && <span className="best"><IconCheck size={14} />Best for: {p.bestFor}</span>}
         <p className="why">{p.why}</p>
         <div className="actions">
-          <a href={p.url} target="_blank" rel="nofollow sponsored noopener" className="pz-btn pz-btn-accent">{buyLabel(p)} <Arrow /></a>
+          <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="pz-btn pz-btn-accent">{buyLabel(p)} <Arrow /></a>
           <button onClick={onCompare} aria-pressed={comparing} aria-label={comparing ? `Remove ${p.title} from comparison` : `Compare ${p.title}`} title="Compare" className="sq"><IconCompare /></button>
           <button onClick={onShare} aria-label={`Share ${p.title}`} title="Share" className="sq"><IconShare /></button>
         </div>
@@ -335,7 +351,7 @@ function CompareModal({ items, onClose, onRemove }: { items: Product[]; onClose:
                     <div><dt>Why we picked it</dt><dd>{p.why || '—'}</dd></div>
                     <div><dt>Our rating</dt><dd>{p.badge ?? 'Curated pick'}</dd></div>
                   </dl>
-                  <a href={p.url} target="_blank" rel="nofollow sponsored noopener" className="pz-btn pz-btn-accent" style={{ marginTop: 'auto' }}>{buyLabel(p)} <Arrow /></a>
+                  <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="pz-btn pz-btn-accent" style={{ marginTop: 'auto' }}>{buyLabel(p)} <Arrow /></a>
                   <button onClick={() => onRemove(p.id)} className="linkbtn">Remove</button>
                 </div>
               );
@@ -359,7 +375,7 @@ function SavedDrawer({ items, onClose, onRemove }: { items: Product[]; onClose: 
               <li key={p.id}>
                 <span className="t" style={{ background: tileBg(p.title) }} aria-hidden="true">{initial(p.title)}</span>
                 <span style={{ minWidth: 0, flex: 1 }}><span className="n" style={{ display: 'block' }}>{p.title}</span></span>
-                <a href={p.url} target="_blank" rel="nofollow sponsored noopener" className="pz-btn pz-btn-accent pz-btn-sm">{buyLabel(p)}</a>
+                <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="pz-btn pz-btn-accent pz-btn-sm">{buyLabel(p)}</a>
                 <button className="rm" onClick={() => onRemove(p.id)} aria-label={`Remove ${p.title}`}>✕</button>
               </li>
             ))}
