@@ -168,7 +168,7 @@ function Header({ savedCount, onOpenSaved, snowAvailable, snowOn, onToggleSnow }
       <div className="wrap">
         <Logo />
         <nav className="nav" aria-label="Primary">
-          <a href="#picks">All picks</a><a href="#how">How we pick</a><a href="#faq">FAQ</a>
+          <a href="#picks">All picks</a><a href="#how">How we pick</a>
         </nav>
         <div className="hdr-actions">
           {snowAvailable && (
@@ -405,21 +405,6 @@ function HowItWorks() {
   );
 }
 
-function Faq() {
-  const items = [
-    ['How does PickerZone make money?', 'When you buy through a link on this site, the retailer may pay us a small commission. It never changes the price you pay.'],
-    ['Do affiliate links affect which products you recommend?', 'No. Picks are chosen on value, quality and fit first. If we would not gift it to a friend, it does not make the list.'],
-    ['Where can I see the price?', 'Prices change often, so we do not list them. Tap the “Buy Product” button to see the current price on the retailer’s page.'],
-    ['Can I save things for later?', 'Yes. Tap the heart on any pick and it is kept in My Picks on this device, no account needed.'],
-  ];
-  return (
-    <section id="faq" className="wrap section" style={{ scrollMarginTop: 80 }}>
-      <Reveal><div className="sec-head"><div><span className="kicker">Good to know</span><h2 className="h2">Questions, answered.</h2></div></div></Reveal>
-      <Reveal className="faq">{items.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</Reveal>
-    </section>
-  );
-}
-
 function Footer({ onJump }: { onJump: (filterId: string) => void }) {
   return (
     <footer className="foot">
@@ -539,7 +524,6 @@ function Home() {
         </section>
 
         <HowItWorks />
-        <Faq />
       </main>
       <Footer onJump={jump} />
 
