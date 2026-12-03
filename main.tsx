@@ -11,21 +11,36 @@ import './style.css';
 const AdminPage = lazy(() => import('./admin'));
 document.documentElement.classList.add('js');
 
+
 type TikTokPixel = {
   track: (event: string, params?: Record<string, string>) => void;
 };
 
+type MetaPixel = {
+  (...args: unknown[]): void;
+};
+
 function trackAffiliateClick(p: Product) {
-  const ttq = (window as Window & { ttq?: TikTokPixel }).ttq;
+  const w = window as Window & {
+    ttq?: TikTokPixel;
+    fbq?: MetaPixel;
+  };
 
-  if (!ttq) return;
+  // Meta Pixel: track affiliate link clicks
+  w.fbq?.('trackCustom', 'AffiliateClick', {
+    content_ids: [p.id],
+    content_type: 'product',
+    content_name: p.title,
+  });
 
-  ttq.track('ClickButton', {
+  // TikTok Pixel: existing tracking preserved
+  w.ttq?.track('ClickButton', {
     content_id: p.id,
     content_type: 'product',
     content_name: p.title,
   });
 }
+
 
 function useLocalStorage<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
