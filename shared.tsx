@@ -175,9 +175,54 @@ export const optimizeImage = (url?: string, width = 800) =>
   url && url.includes('res.cloudinary.com') && url.includes('/image/upload/') && !/\/image\/upload\/[^/]*(f_auto|q_auto)/.test(url)
     ? url.replace('/image/upload/', `/image/upload/f_auto,q_auto,c_limit,w_${width}/`) : url;
 
-// Shows the image, or a plain tile with the product's first letter if the URL is missing or fails.
-export function SafeImage({ src, alt, className = '' }: { src?: string; alt: string; className?: string }) {
+// Illustrated fallback for products without a photo: a frosty gradient with a line icon for the category.
+const ART_GRADIENTS: [string, string][] = [
+  ['#16306d', '#5b8ee0'], ['#ff7a1a', '#ffb066'], ['#0f2557', '#3f74c9'],
+  ['#5b46a8', '#a58ae6'], ['#0e6d6a', '#4fc2b1'], ['#b03e66', '#f08aa8'],
+];
+const ART_PATHS: Record<string, string> = {
+  lights: 'M6 12Q32 34 58 12M12.799999999999999 27.1a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M16.4 19.1v4.4M23.2 30.6a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M26.8 22.6v4.4M33.6 30.6a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M37.2 22.6v4.4M44.0 27.1a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M47.6 19.1v4.4',
+  mug: 'M16 26h26v16a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8ZM42 30h3a5 5 0 0 1 0 10h-3M24 14c-2 3 2 4 0 7M32 14c-2 3 2 4 0 7',
+  globe: 'M32 10a17 17 0 1 1 0 34 17 17 0 0 1 0-34ZM21 48h22l-3 8H24ZM32 38l-5-9h10ZM25 21h.1M39 24h.1M33 17h.1',
+  gift: 'M14 30h36v22a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3ZM11 22h42v8H11ZM32 22v33M32 22c-6-10-15-5-9 0M32 22c6-10 15-5 9 0',
+  cozy: 'M10 22h44v11H10ZM14 33h40v11H14ZM10 22c-4 0-4 11 0 11M54 33c4 0 4 11 0 11M18 27.5h8M32 27.5h8M22 38.5h8M36 38.5h8M18 50h28',
+  party: 'M12 54l9-26 17 17ZM36 14l2 6M46 24l6-2M44 12h.1M52 34h.1M30 22h.1',
+  candle: 'M24 30h16v22H24ZM32 10c6 6 6 11 0 15-6-4-6-9 0-15ZM20 52h24M32 25v5',
+  book: 'M19 10h26a2 2 0 0 1 2 2v40a2 2 0 0 1-2 2H19a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2ZM25 10v44M32 22h9M32 30h9M32 38h5',
+  gem: 'M16 12c0 20 8 26 16 32M48 12c0 20-8 26-16 32M32 56l-8-8a5 5 0 0 1 8-6 5 5 0 0 1 8 6Z',
+  spark: 'M32 8l5 15 15 5-15 5-5 15-5-15-15-5 15-5ZM50 8v8M46 12h8',
+};
+const artFor = (category: string, title: string) => {
+  const s = `${category} ${title}`.toLowerCase();
+  if (/light|lamp|neon|projector/.test(s)) return 'lights';
+  if (/mug|cup|tea/.test(s)) return 'mug';
+  if (/globe|decor|dome/.test(s)) return 'globe';
+  if (/bundle|gift|box/.test(s)) return 'gift';
+  if (/cozy|blanket|throw/.test(s)) return 'cozy';
+  if (/party|kit|countdown/.test(s)) return 'party';
+  if (/candle/.test(s)) return 'candle';
+  if (/station|planner|notebook/.test(s)) return 'book';
+  if (/jewel|necklace|ring/.test(s)) return 'gem';
+  return 'spark';
+};
+const hashOf = (t: string) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
+
+function CategoryArt({ title, category, className = '' }: { title: string; category: string; className?: string }) {
+  const [a, b] = ART_GRADIENTS[hashOf(title) % ART_GRADIENTS.length];
+  const d = ART_PATHS[artFor(category, title)];
+  return (
+    <div role="img" aria-label={title} className={`tile art ${className}`} style={{ background: `radial-gradient(circle at 25% 15%, rgba(255,255,255,.35), transparent 45%), linear-gradient(145deg, ${a}, ${b})` }}>
+      <svg viewBox="0 0 64 64" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+      <i className="art-dot d1" /><i className="art-dot d2" /><i className="art-dot d3" />
+    </div>
+  );
+}
+
+// Shows the image, or a tile if the URL is missing or fails: an illustrated tile when `category` is given
+// (storefront), otherwise a plain tile with the product's first letter (admin).
+export function SafeImage({ src, alt, className = '', category }: { src?: string; alt: string; className?: string; category?: string }) {
   const [bad, setBad] = useState(!src);
+  if (bad && category !== undefined) return <CategoryArt title={alt} category={category} className={className} />;
   if (bad) {
     return (
       <div role="img" aria-label={alt} className={`tile ${className}`} style={{ background: tileBg(alt) }}>
