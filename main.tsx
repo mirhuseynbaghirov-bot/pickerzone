@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import {
   ACTIVE_SEASON, app, BRAND, buyLabel, FILTERS, getSeason, isFirebaseConfigured, Logo, normalizeProduct,
-  initial, SafeImage, SEED_PRODUCTS, tileBg, useEscape, type Product, type Season,
+  initial, SafeImage, SEED_PRODUCTS, STORES, tileBg, useEscape, type Product, type Season,
 } from './shared';
 import Snow from './snow';
 import './style.css';
@@ -119,17 +119,22 @@ function useCatalog() {
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const IconSearch = () => <svg width="20" height="20" viewBox="0 0 24 24" {...S} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
 const IconHeart = ({ size = 20 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="M20.8 5.6a5.2 5.2 0 0 0-7.4 0L12 7l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4L12 21.8l8.8-8.8a5.2 5.2 0 0 0 0-7.4Z" /></svg>;
-const IconShare = () => <svg width="19" height="19" viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" /><path d="m16 6-4-4-4 4" /><path d="M12 2v13" /></svg>;
-const IconCompare = () => <svg width="19" height="19" viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="M7 4v16M17 4v16M3 8h8M13 16h8" /></svg>;
+const IconShare = () => <svg width="18" height="18" viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" /><path d="m16 6-4-4-4 4" /><path d="M12 2v13" /></svg>;
+const IconCompare = ({ size = 17 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="M7 4v16M17 4v16M3 8h8M13 16h8" /></svg>;
 const IconCheck = ({ size = 16 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" {...S} strokeWidth={2.6} aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
 const IconUp = () => <svg width="20" height="20" viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>;
 const IconClose = ({ size = 16 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>;
+const IconLock = () => <svg width="14" height="14" viewBox="0 0 24 24" {...S} aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
+const IconEye = () => <svg width="15" height="15" viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>;
 const Arrow = () => <svg width="16" height="16" viewBox="0 0 24 24" {...S} aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>;
-const IconSnow = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" {...S} strokeWidth={1.8} aria-hidden="true">
+const IconSnow = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...S} strokeWidth={1.8} aria-hidden="true">
     {[0, 60, 120, 180, 240, 300].map((a) => <path key={a} transform={`rotate(${a} 12 12)`} d="M12 12V2.5M9.6 5 12 7.4 14.4 5" />)}
   </svg>
 );
+
+const rank = (p: Product) => (p.badge === 'Top Pick' ? 0 : p.badge === 'Trending' ? 1 : 2);
+const storeName = (p: Product) => STORES.find((s) => s.id === p.store)?.label;
 
 function Announce({ season }: { season: Season }) {
   return (
@@ -142,39 +147,6 @@ function Announce({ season }: { season: Season }) {
   );
 }
 
-function Header({ savedCount, onOpenSaved, snowAvailable, snowOn, onToggleSnow }: { savedCount: number; onOpenSaved: () => void; snowAvailable: boolean; snowOn: boolean; onToggleSnow: () => void }) {
-  const scrolled = useScrolled();
-  const [bump, setBump] = useState(false);
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    setBump(true); const t = window.setTimeout(() => setBump(false), 450); return () => window.clearTimeout(t);
-  }, [savedCount]);
-  return (
-    <header className={`hdr ${scrolled ? 'scrolled' : ''}`}>
-      <div className="wrap">
-        <Logo />
-        <nav className="nav" aria-label="Primary">
-          <a href="#picks">All picks</a><a href="#how">How we pick</a>
-        </nav>
-        <div className="hdr-actions">
-          {snowAvailable && (
-            <button onClick={onToggleSnow} aria-pressed={snowOn} aria-label={snowOn ? 'Turn snow off' : 'Turn snow on'} className="icon-btn">
-              <IconSnow /><span className="hide-sm">{snowOn ? 'On' : 'Off'}</span>
-            </button>
-          )}
-          <button onClick={onOpenSaved} className="icon-btn" aria-label={`My Picks, ${savedCount} saved`}>
-            <IconHeart size={18} /> <span className="hide-sm">My Picks</span>
-            <span className={`count ${bump ? 'bump' : ''}`}>{savedCount}</span>
-          </button>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-const renderHeadline = (h: string) => h.split('*').map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
-
 function useCountdown(date?: string) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { if (!date) return; const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, [date]);
@@ -185,135 +157,278 @@ function useCountdown(date?: string) {
 }
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function Hero({ season, products, query, onQuery, onSearch, onFilter }: { season: Season; products: Product[]; query: string; onQuery: (v: string) => void; onSearch: () => void; onFilter: (id: string) => void }) {
+function MiniCountdown({ season }: { season: Season }) {
   const cd = useCountdown(season.countdown?.date);
-  const feature = useMemo(() => [...products].sort((a, b) => Number(!!b.badge) - Number(!!a.badge)).slice(0, 3), [products]);
-  return (
-    <section className={`hero ${season.heroClass}`}>
-      <div className="wrap hero-grid">
-        <div>
-          <p className="eyebrow">{season.badge}</p>
-          <h1>{renderHeadline(season.headline)}</h1>
-          <p className="sub">{season.subline}</p>
-          <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); onSearch(); }}>
-            <IconSearch />
-            <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search lights, mugs, gift bundles…" aria-label="Search picks" />
-            <button className="pz-btn pz-btn-accent" type="submit"><span className="txt">Find picks</span><Arrow /></button>
-          </form>
-          <div className="quick">
-            <span>Browse:</span>
-            {FILTERS.filter((f) => f.id !== 'all').map((f) => <button key={f.id} onClick={() => onFilter(f.id)}>{f.label}</button>)}
-          </div>
-          <ul className="trust">
-            <li><IconCheck size={15} />Hand-picked</li>
-            <li><IconCheck size={15} />Compared side by side</li>
-            <li><IconCheck size={15} />Costs you nothing extra</li>
-          </ul>
-          {cd && <p className="cd-mini"><b>{cd.d}</b> {cd.d === 1 ? 'day' : 'days'} {season.countdown?.label}</p>}
-        </div>
+  if (!cd) return null;
+  return <span className="sn-cd"><IconSnow size={14} /><b>{cd.d}</b> {cd.d === 1 ? 'day' : 'days'} {season.countdown?.label}</span>;
+}
 
-        <aside className="side">
-          {cd && (
-            <div role="timer" aria-label={`Time ${season.countdown?.label}`}>
-              <p className="cd-label">{season.countdown?.label && season.countdown.label.charAt(0).toUpperCase() + season.countdown.label.slice(1)}</p>
-              <div className="cd-row">
-                {([['days', cd.d], ['hours', cd.h], ['min', cd.m], ['sec', cd.s]] as const).map(([l, v]) => <div className="cd-u" key={l}><b>{pad(v)}</b><span>{l}</span></div>)}
-              </div>
-            </div>
-          )}
-          {feature.length > 0 && (
-            <div className="shelf">
-              <h2>Right now</h2>
-              <ol>
-                {feature.map((p) => (
-                  <li key={p.id}><a href={`#p-${p.id}`}><span><span className="n">{p.title}</span><span className="p">{p.badge ?? p.category}</span></span></a></li>
+/* ---------- header: Amazon-style search with live suggestions + category strip ---------- */
+
+interface HeaderProps {
+  products: Product[]; query: string; onQuery: (v: string) => void; filter: string; onFilter: (id: string) => void;
+  onOpen: (p: Product) => void; season: Season; savedCount: number; onOpenSaved: () => void;
+  snowAvailable: boolean; snowOn: boolean; onToggleSnow: () => void;
+}
+
+function Header({ products, query, onQuery, filter, onFilter, onOpen, season, savedCount, onOpenSaved, snowAvailable, snowOn, onToggleSnow }: HeaderProps) {
+  const [bump, setBump] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [active, setActive] = useState(-1);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    setBump(true); const t = window.setTimeout(() => setBump(false), 450); return () => window.clearTimeout(t);
+  }, [savedCount]);
+
+  const q = query.trim().toLowerCase();
+  const sugg = useMemo(
+    () => (q ? products.filter((p) => `${p.title} ${p.category} ${p.bestFor}`.toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b)).slice(0, 5) : []),
+    [products, q],
+  );
+  const open = focused && sugg.length > 0;
+  useEffect(() => setActive(-1), [q]);
+
+  const choose = (p: Product) => { setFocused(false); (document.activeElement as HTMLElement | null)?.blur(); onOpen(p); };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown' && open) { e.preventDefault(); setActive((i) => (i + 1) % sugg.length); }
+    else if (e.key === 'ArrowUp' && open) { e.preventDefault(); setActive((i) => (i <= 0 ? sugg.length - 1 : i - 1)); }
+    else if (e.key === 'Enter' && open && active >= 0) { e.preventDefault(); choose(sugg[active]); }
+    else if (e.key === 'Escape') setFocused(false);
+  };
+
+  return (
+    <header className="hdr">
+      <div className="hdr-top">
+        <div className="wrap">
+          <Logo light />
+          <form className="sbar" role="search" onSubmit={(e) => { e.preventDefault(); setFocused(false); (document.activeElement as HTMLElement | null)?.blur(); }}>
+            <select value={filter} onChange={(e) => onFilter(e.target.value)} aria-label="Category">
+              {FILTERS.map((f) => <option key={f.id} value={f.id}>{f.id === 'all' ? 'All picks' : f.label}</option>)}
+            </select>
+            <input
+              type="search" value={query} onChange={(e) => onQuery(e.target.value)} onKeyDown={onKey}
+              onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+              placeholder="Search lights, mugs, gift bundles…" aria-label="Search picks" autoComplete="off"
+              role="combobox" aria-expanded={open} aria-controls="sugg" aria-autocomplete="list"
+            />
+            <button type="submit" aria-label="Search"><IconSearch /></button>
+            {open && (
+              <ul className="sugg" id="sugg" role="listbox">
+                {sugg.map((p, i) => (
+                  <li key={p.id} role="option" aria-selected={i === active}>
+                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(p)} className={i === active ? 'on' : ''}>
+                      <span className="th"><SafeImage src={p.image} alt={p.title} category={p.category} /></span>
+                      <span className="tx"><b>{p.title}</b><span>{p.category}{p.badge ? ` · ${p.badge}` : ''}</span></span>
+                      <Arrow />
+                    </button>
+                  </li>
                 ))}
-              </ol>
-            </div>
-          )}
-        </aside>
+              </ul>
+            )}
+          </form>
+          <div className="hdr-actions">
+            {snowAvailable && (
+              <button onClick={onToggleSnow} aria-pressed={snowOn} aria-label={snowOn ? 'Turn snow off' : 'Turn snow on'} className="icon-btn">
+                <IconSnow /><span className="hide-sm">{snowOn ? 'On' : 'Off'}</span>
+              </button>
+            )}
+            <button onClick={onOpenSaved} className="icon-btn" aria-label={`My Picks, ${savedCount} saved`}>
+              <IconHeart size={18} /> <span className="hide-sm">My Picks</span>
+              <span className={`count ${bump ? 'bump' : ''}`}>{savedCount}</span>
+            </button>
+          </div>
+        </div>
       </div>
+      <div className="subnav">
+        <div className="wrap no-scrollbar">
+          {FILTERS.map((f) => <button key={f.id} className="sn" aria-pressed={filter === f.id} onClick={() => onFilter(f.id)}>{f.label}</button>)}
+          <a className="sn" href="#how">How we pick</a>
+          <span className="sn-right"><MiniCountdown season={season} /></span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/* ---------- the banner lives inside the product grid, so products are visible on arrival ---------- */
+
+const renderHeadline = (h: string) => h.split('*').map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
+
+function Flake() {
+  return (
+    <svg className="b-flake" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      {[0, 60, 120, 180, 240, 300].map((a) => (
+        <g key={a} transform={`rotate(${a} 100 100)`}>
+          <path d="M100 100V12M100 38l-16-14M100 38l16-14M100 62l-24-18M100 62l24-18M100 84l-14-10M100 84l14-10" />
+        </g>
+      ))}
+      <circle cx="100" cy="100" r="14" />
+    </svg>
+  );
+}
+
+function Banner({ season, products, onFilter, onOpen }: { season: Season; products: Product[]; onFilter: (id: string) => void; onOpen: (p: Product) => void }) {
+  const cd = useCountdown(season.countdown?.date);
+  const feature = useMemo(() => [...products].sort((a, b) => rank(a) - rank(b)).slice(0, 3), [products]);
+  return (
+    <section className={`banner ${season.heroClass}`} aria-label={season.name}>
+      <i className="aurora" aria-hidden="true" />
+      <Flake />
+      <span className="b-eyebrow"><IconSnow size={15} />{season.badge}</span>
+      <h1>{renderHeadline(season.headline)}</h1>
+      <p className="b-sub">{season.subline}</p>
+      {cd && (
+        <div className="b-cd" role="timer" aria-label={`Time ${season.countdown?.label}`}>
+          {([['days', cd.d], ['hrs', cd.h], ['min', cd.m], ['sec', cd.s]] as const).map(([l, v]) => <div key={l}><b>{pad(v)}</b><span>{l}</span></div>)}
+          <p>{season.countdown?.label}</p>
+        </div>
+      )}
+      <div className="b-quick">
+        {FILTERS.filter((f) => f.id !== 'all').map((f) => <button key={f.id} onClick={() => onFilter(f.id)}>{f.label}<Arrow /></button>)}
+      </div>
+      {feature.length > 0 && (
+        <div className="b-now">
+          <h2>Right now</h2>
+          {feature.map((p, i) => (
+            <button key={p.id} onClick={() => onOpen(p)}>
+              <span className="n">{i + 1}</span>
+              <span className="th"><SafeImage src={p.image} alt={p.title} category={p.category} /></span>
+              <span className="tx"><b>{p.title}</b><span>{p.badge ?? p.category}</span></span>
+              <Arrow />
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
-const CAT_META: Record<string, { blurb: string }> = {
-  gift: { blurb: 'Ready to wrap' },
-  decor: { blurb: 'For your space' },
-  trending: { blurb: 'What people are saving' },
-};
+/* ---------- product card ---------- */
 
-function Categories({ products, onPick }: { products: Product[]; onPick: (id: string) => void }) {
+function ProductCard({ product: p, index, saved, comparing, onOpen, onSave, onCompare }: { product: Product; index: number; saved: boolean; comparing: boolean; onOpen: () => void; onSave: () => void; onCompare: () => void }) {
   return (
-    <div className="wrap">
-      <div className="cats">
-        {FILTERS.filter((f) => CAT_META[f.id]).map((f, i) => (
-          <Reveal key={f.id} delay={i}>
-            <button className="cat" style={{ width: '100%' }} onClick={() => onPick(f.id)}>
-              <em>{products.filter(f.test).length}</em>
-              <b>{f.label}</b>
-              <span>{CAT_META[f.id].blurb}</span>
-            </button>
-          </Reveal>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Spotlight({ product: p }: { product: Product }) {
-  return (
-    <Reveal className="wrap section" >
-      <div className="sec-head"><h2 className="h2">Our number one right now</h2></div>
-      <article className="spot">
-        <div className="spot-visual"><SafeImage src={p.image} alt={p.title} className="tile" /></div>
-        <div className="spot-body">
-          <span className="tag">Top pick</span>
-          <h3>{p.title}</h3>
-          <p>{p.why}</p>
-          <div className="meta"><span>{p.category}</span><span>Best for: {p.bestFor}</span></div>
-          <div className="buy">
-            <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="pz-btn pz-btn-accent">{buyLabel(p)} <Arrow /></a>
-          </div>
-        </div>
-      </article>
-    </Reveal>
-  );
-}
-
-function ProductCard({ product: p, index, saved, comparing, highlighted, onSave, onCompare, onShare }: { product: Product; index: number; saved: boolean; comparing: boolean; highlighted: boolean; onSave: () => void; onCompare: () => void; onShare: () => void }) {
-  const [ref, shown] = useReveal<HTMLElement>();
-  return (
-    <article ref={ref} id={`p-${p.id}`} style={{ ['--i' as string]: index % 3 }} className={`card reveal ${shown ? 'in' : ''} ${highlighted ? 'hl' : ''} ${comparing ? 'cmp' : ''}`}>
-      <div className="card-media">
-        <SafeImage src={p.image} alt={p.title} className="tile" />
+    <article id={`p-${p.id}`} style={{ ['--i' as string]: Math.min(index, 11) }} className={`pc ${comparing ? 'cmp' : ''}`}>
+      <div className="pc-media">
+        <SafeImage src={p.image} alt={p.title} category={p.category} />
         {p.badge && <span className={`badge ${p.badge === 'Top Pick' ? 'top' : 'trend'}`}>{p.badge === 'Top Pick' ? 'Top pick' : 'Trending'}</span>}
-        <button onClick={onSave} aria-pressed={saved} aria-label={saved ? `Remove ${p.title} from My Picks` : `Save ${p.title} to My Picks`} className="heart"><IconHeart /></button>
+        <div className="pc-tools">
+          <button onClick={onSave} aria-pressed={saved} aria-label={saved ? `Remove ${p.title} from My Picks` : `Save ${p.title} to My Picks`} className="rbtn heart"><IconHeart size={17} /></button>
+          <button onClick={onCompare} aria-pressed={comparing} aria-label={comparing ? `Remove ${p.title} from comparison` : `Compare ${p.title}`} title="Compare" className="rbtn cmpbtn"><IconCompare size={16} /></button>
+        </div>
+        <span className="qv" aria-hidden="true"><IconEye /> Quick view</span>
       </div>
-      <div className="card-body">
-        <span className="cat-line">{p.category}</span>
-        <h3>{p.title}</h3>
-        {p.bestFor && <span className="best"><i>Best for:</i> {p.bestFor}</span>}
-        <p className="why">{p.why}</p>
-        <div className="actions">
-          <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="pz-btn pz-btn-accent">{buyLabel(p)} <Arrow /></a>
-          <button onClick={onCompare} aria-pressed={comparing} aria-label={comparing ? `Remove ${p.title} from comparison` : `Compare ${p.title}`} title="Compare" className="sq"><IconCompare /></button>
-          <button onClick={onShare} aria-label={`Share ${p.title}`} title="Share" className="sq"><IconShare /></button>
+      <div className="pc-body">
+        <span className="pc-cat">{p.category}</span>
+        <h3><button className="pc-title" onClick={onOpen}>{p.title}</button></h3>
+        {p.bestFor && <p className="pc-best"><i>Best for</i> {p.bestFor}</p>}
+        <div className="pc-foot">
+          <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="buy">{buyLabel(p)} <Arrow /></a>
         </div>
       </div>
     </article>
   );
 }
 
-function ProductSkeleton({ count = 6 }: { count?: number }) {
+function ProductSkeleton({ count = 10 }: { count?: number }) {
   return (
-    <div className="pgrid" aria-busy="true" aria-label="Loading picks">
+    <>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="skel">
-          <div className="b" style={{ aspectRatio: '5/4', borderRadius: 0 }} />
-          <div style={{ padding: 20, display: 'grid', gap: 12 }}><div className="b" style={{ height: 14, width: '40%' }} /><div className="b" style={{ height: 22, width: '80%' }} /><div className="b" style={{ height: 14 }} /><div className="b" style={{ height: 48, marginTop: 8 }} /></div>
+        <div key={i} className="skel" aria-hidden="true">
+          <div className="b" style={{ aspectRatio: '4/3', borderRadius: 0 }} />
+          <div style={{ padding: 14, display: 'grid', gap: 10 }}><div className="b" style={{ height: 11, width: '35%' }} /><div className="b" style={{ height: 16, width: '85%' }} /><div className="b" style={{ height: 38, marginTop: 6, borderRadius: 999 }} /></div>
         </div>
       ))}
+    </>
+  );
+}
+
+/* ---------- product pop-up (quick view) ---------- */
+
+interface ModalProps {
+  product: Product; more: Product[]; saved: boolean; comparing: boolean;
+  onClose: () => void; onSwap: (p: Product) => void; onSave: () => void; onCompare: () => void; onShare: () => void;
+}
+
+function ProductModal({ product: p, more, saved, comparing, onClose, onSwap, onSave, onCompare, onShare }: ModalProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const titleId = `pm-title-${p.id}`;
+  useEscape(onClose);
+
+  // lock page scroll, move focus in, hand it back on close
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    document.documentElement.classList.add('pm-lock');
+    dialog.current?.focus();
+    return () => { document.documentElement.classList.remove('pm-lock'); prev?.focus?.(); };
+  }, []);
+  // switching to another product scrolls the pop-up back to the top
+  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [p.id]);
+
+  const trap = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !dialog.current) return;
+    const els = [...dialog.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+    if (!els.length) return;
+    const a = els[0], z = els[els.length - 1];
+    if (e.shiftKey && (document.activeElement === a || document.activeElement === dialog.current)) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  };
+
+  const store = storeName(p);
+  return (
+    <div className="overlay pm-ov" onClick={onClose}>
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="pm" onClick={(e) => e.stopPropagation()} onKeyDown={trap}>
+        <button onClick={onClose} className="close pm-x" aria-label="Close"><IconClose /></button>
+        <div className="pm-scroll" ref={scroller}>
+          <div className="pm-main" key={p.id}>
+            <div className="pm-media">
+              <SafeImage src={p.image} alt={p.title} category={p.category} />
+              {p.badge && <span className={`badge lg ${p.badge === 'Top Pick' ? 'top' : 'trend'}`}>{p.badge === 'Top Pick' ? 'Top pick' : 'Trending'}</span>}
+            </div>
+            <div className="pm-info">
+              <span className="pm-cat">{p.category}</span>
+              <h2 id={titleId}>{p.title}</h2>
+              {p.tags.length > 0 && <div className="pm-chips">{p.tags.map((t) => <span key={t}>{t}</span>)}</div>}
+              <p className="pm-why">{p.why}</p>
+              <dl className="pm-facts">
+                {p.bestFor && <div><dt>Best for</dt><dd>{p.bestFor}</dd></div>}
+                {p.recipients.length > 0 && <div><dt>Great for</dt><dd className="rc">{p.recipients.map((r) => <span key={r}>{r}</span>)}</dd></div>}
+              </dl>
+              <div className="pm-buy">
+                <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="buy xl">{buyLabel(p)} <Arrow /></a>
+                <small><IconLock /> Opens {store ?? 'the store'} in a new tab · same price for you</small>
+              </div>
+              <div className="pm-tools">
+                <button onClick={onSave} aria-pressed={saved}><IconHeart size={17} />{saved ? 'Saved' : 'Save'}</button>
+                <button onClick={onCompare} aria-pressed={comparing}><IconCompare />{comparing ? 'Comparing' : 'Compare'}</button>
+                <button onClick={onShare}><IconShare />Share</button>
+              </div>
+            </div>
+          </div>
+
+          {more.length > 0 && (
+            <section className="pm-more" aria-label="More picks">
+              <div className="pm-more-h"><h3>More from {BRAND.name}</h3><span>{more.length} more {more.length === 1 ? 'pick' : 'picks'}</span></div>
+              <div className="pm-grid">
+                {more.map((m) => (
+                  <button key={m.id} className="mini" onClick={() => onSwap(m)}>
+                    <span className="mini-media">
+                      <SafeImage src={m.image} alt={m.title} category={m.category} />
+                      {m.badge && <span className={`badge sm ${m.badge === 'Top Pick' ? 'top' : 'trend'}`}>{m.badge === 'Top Pick' ? 'Top pick' : 'Trending'}</span>}
+                    </span>
+                    <span className="mini-body"><i>{m.category}</i><b>{m.title}</b></span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+        <div className="pm-bar">
+          <span className="pm-bar-t">{p.title}</span>
+          <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="buy">{buyLabel(p)} <Arrow /></a>
+        </div>
+      </div>
     </div>
   );
 }
@@ -328,7 +443,7 @@ function CompareModal({ items, onClose, onRemove }: { items: Product[]; onClose:
           <div className="cmp-grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(230px, 1fr))` }}>
             {items.map((p) => (
                 <div key={p.id} className="cmp-col">
-                  <SafeImage src={p.image} alt={p.title} className="tile" />
+                  <SafeImage src={p.image} alt={p.title} category={p.category} className="tile" />
                   <h3>{p.title}</h3>
                   <dl>
                     <div><dt>Best for</dt><dd>{p.bestFor || '—'}</dd></div>
@@ -346,7 +461,7 @@ function CompareModal({ items, onClose, onRemove }: { items: Product[]; onClose:
   );
 }
 
-function SavedDrawer({ items, onClose, onRemove }: { items: Product[]; onClose: () => void; onRemove: (id: string) => void }) {
+function SavedDrawer({ items, onClose, onRemove, onOpen }: { items: Product[]; onClose: () => void; onRemove: (id: string) => void; onOpen: (p: Product) => void }) {
   useEscape(onClose);
   return (
     <div className="overlay" onClick={onClose}>
@@ -356,8 +471,10 @@ function SavedDrawer({ items, onClose, onRemove }: { items: Product[]; onClose: 
           <ul>
             {items.map((p) => (
               <li key={p.id}>
-                <span className="t" style={{ background: tileBg(p.title) }} aria-hidden="true">{initial(p.title)}</span>
-                <span style={{ minWidth: 0, flex: 1 }}><span className="n" style={{ display: 'block' }}>{p.title}</span></span>
+                <button className="dv-open" onClick={() => onOpen(p)} aria-label={`View ${p.title}`}>
+                  <span className="t" style={{ background: tileBg(p.title) }} aria-hidden="true">{initial(p.title)}</span>
+                  <span style={{ minWidth: 0, flex: 1 }}><span className="n" style={{ display: 'block' }}>{p.title}</span></span>
+                </button>
                 <a href={p.url} target="_blank" rel="nofollow sponsored noopener" onClick={() => trackAffiliateClick(p)} className="pz-btn pz-btn-accent pz-btn-sm">{buyLabel(p)}</a>
                 <button className="rm" onClick={() => onRemove(p.id)} aria-label={`Remove ${p.title}`}><IconClose size={15} /></button>
               </li>
@@ -376,7 +493,7 @@ function HowItWorks() {
     { title: 'Shop', text: 'Tap through to the retailer. The price is the same for you, and we may earn a small commission.' },
   ];
   return (
-    <section id="how" className="wrap section" style={{ scrollMarginTop: 80 }}>
+    <section id="how" className="wrap section" style={{ scrollMarginTop: 120 }}>
       <Reveal><div className="sec-head"><div><h2 className="h2">How we pick</h2><p className="lead">Every pick has to earn its spot on the list.</p></div></div></Reveal>
       <div className="how">
         {steps.map((s, i) => (
@@ -416,7 +533,6 @@ function Footer({ onJump }: { onJump: (filterId: string) => void }) {
 }
 
 const MAX_COMPARE = 3;
-const rank = (p: Product) => (p.badge === 'Top Pick' ? 0 : p.badge === 'Trending' ? 1 : 2);
 
 function Home() {
   const { loading, season, products } = useCatalog();
@@ -429,19 +545,11 @@ function Home() {
   const [compare, setCompare] = useState<string[]>([]);
   const [showSaved, setShowSaved] = useState(false);
   const [showCompare, setShowCompare] = useState(false);
-  const [focusId, setFocusId] = useState<string | null>(params.get('pick'));
+  const [openId, setOpenId] = useState<string | null>(params.get('pick'));
   const [toast, setToast] = useState('');
   const scrolled = useScrolled(700);
 
   const flash = useCallback((msg: string) => { setToast(msg); window.setTimeout(() => setToast(''), 2200); }, []);
-
-  // Deep link: ?pick=<id> scrolls to and highlights that product once the catalog is ready.
-  useEffect(() => {
-    if (!focusId || loading) return;
-    document.getElementById(`p-${focusId}`)?.scrollIntoView({ block: 'center' });
-    const t = window.setTimeout(() => setFocusId(null), 4000);
-    return () => window.clearTimeout(t);
-  }, [focusId, loading]);
 
   const list = useMemo(() => {
     const f = FILTERS.find((x) => x.id === filter) ?? FILTERS[0];
@@ -451,7 +559,24 @@ function Home() {
     return out;
   }, [products, filter, query]);
 
-  const spotlight = useMemo(() => products.find((p) => p.badge === 'Top Pick') ?? products[0], [products]);
+  const openProduct = useMemo(() => products.find((p) => p.id === openId) ?? null, [products, openId]);
+
+  // ?pick=<id> is both the share link and the pop-up's address; keep it in sync without adding history entries.
+  useEffect(() => {
+    if (loading) return;
+    if (openId && !openProduct) { setOpenId(null); return; }
+    const url = new URL(window.location.href);
+    if (openId) url.searchParams.set('pick', openId); else url.searchParams.delete('pick');
+    window.history.replaceState(null, '', url);
+  }, [openId, openProduct, loading]);
+
+  // "More from PickerZone": everything else, closest matches (same category, then shared tags) first.
+  const more = useMemo(() => {
+    if (!openProduct) return [];
+    const score = (p: Product) => (p.category === openProduct.category ? 2 : 0) + p.tags.filter((t) => openProduct.tags.includes(t)).length;
+    return products.filter((p) => p.id !== openProduct.id).sort((a, b) => score(b) - score(a) || rank(a) - rank(b));
+  }, [products, openProduct]);
+
   const savedProducts = products.filter((p) => saved.includes(p.id));
   const compareProducts = compare.map((id) => products.find((p) => p.id === id)).filter((p): p is Product => !!p);
   const toggleSave = (id: string) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -467,38 +592,42 @@ function Home() {
       await navigator.clipboard.writeText(url); flash('Link copied');
     } catch { /* share cancelled */ }
   };
-  const toPicks = () => document.getElementById('picks')?.scrollIntoView();
+  const toPicks = () => { if (window.scrollY > 240) document.getElementById('picks')?.scrollIntoView(); };
+  const pickFilter = (id: string) => { setFilter(id); window.setTimeout(toPicks, 30); };
   const jump = (id: string) => { setFilter(id); setQuery(''); window.setTimeout(toPicks, 30); };
   const snowVisible = season.snow && snowOn && !reducedMotion;
   const filtered = filter !== 'all' || query.trim() !== '';
+  const activeFilter = FILTERS.find((f) => f.id === filter);
 
   return (
     <>
       {snowVisible && <Snow />}
       <Announce season={season} />
-      <Header savedCount={savedProducts.length} onOpenSaved={() => setShowSaved(true)} snowAvailable={season.snow && !reducedMotion} snowOn={snowOn} onToggleSnow={() => setSnowOn(!snowOn)} />
+      <Header
+        products={products} query={query} onQuery={setQuery} filter={filter} onFilter={pickFilter} onOpen={(p) => setOpenId(p.id)}
+        season={season} savedCount={savedProducts.length} onOpenSaved={() => setShowSaved(true)}
+        snowAvailable={season.snow && !reducedMotion} snowOn={snowOn} onToggleSnow={() => setSnowOn(!snowOn)}
+      />
       <main id="top">
-        <Hero season={season} products={products} query={query} onQuery={setQuery} onSearch={() => { setFilter('all'); toPicks(); }} onFilter={jump} />
-        {!loading && <Categories products={products} onPick={jump} />}
-        {!loading && spotlight && !filtered && <Spotlight product={spotlight} />}
-
-        <section id="picks" aria-label="All picks" className="wrap section" style={{ scrollMarginTop: 80 }}>
-          <div className="sec-head">
-            <h2 className="h2">All picks</h2>
-            <p className="result-count" aria-live="polite"><b>{list.length}</b> {list.length === 1 ? 'pick' : 'picks'}{filtered && ' match'}</p>
+        <section id="picks" aria-label="All picks" className="wrap shop">
+          <div className="shop-head">
+            <h2>{filtered ? (query.trim() ? `Results for “${query.trim()}”` : activeFilter?.label) : `${season.name.replace(' Edition', '')} picks`}</h2>
+            <p className="result-count" aria-live="polite"><b>{list.length}</b> {list.length === 1 ? 'pick' : 'picks'}</p>
+            {filtered && <button className="clear-f" onClick={() => { setQuery(''); setFilter('all'); }}><IconClose size={12} /> Clear</button>}
           </div>
-          <div className="toolbar">
-            <label className="field"><IconSearch /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search lights, mugs, gifts…" aria-label="Search picks" />{query && <button type="button" className="x" onClick={() => setQuery('')} aria-label="Clear search"><IconClose size={12} /></button>}</label>
-            <div className="chip-row no-scrollbar" role="group" aria-label="Filters">
-              {FILTERS.map((f) => <button key={f.id} className="pz-chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}
-            </div>
+          <div className="pgrid">
+            {loading ? <ProductSkeleton /> : (
+              <>
+                {!filtered && <Banner season={season} products={products} onFilter={jump} onOpen={(p) => setOpenId(p.id)} />}
+                {list.map((p, i) => (
+                  <ProductCard key={p.id} product={p} index={i} saved={saved.includes(p.id)} comparing={compare.includes(p.id)}
+                    onOpen={() => setOpenId(p.id)} onSave={() => toggleSave(p.id)} onCompare={() => toggleCompare(p.id)} />
+                ))}
+              </>
+            )}
           </div>
-          {loading ? <ProductSkeleton /> : list.length === 0 ? (
+          {!loading && list.length === 0 && (
             <div className="none">Nothing matches that search.<br /><button className="pz-btn pz-btn-ink pz-btn-sm" onClick={() => { setQuery(''); setFilter('all'); }}>Clear search and filters</button></div>
-          ) : (
-            <div className="pgrid">
-              {list.map((p, i) => <ProductCard key={p.id} product={p} index={i} saved={saved.includes(p.id)} comparing={compare.includes(p.id)} highlighted={focusId === p.id} onSave={() => toggleSave(p.id)} onCompare={() => toggleCompare(p.id)} onShare={() => share(p)} />)}
-            </div>
           )}
         </section>
 
@@ -506,6 +635,13 @@ function Home() {
       </main>
       <Footer onJump={jump} />
 
+      {openProduct && (
+        <ProductModal
+          product={openProduct} more={more} saved={saved.includes(openProduct.id)} comparing={compare.includes(openProduct.id)}
+          onClose={() => setOpenId(null)} onSwap={(p) => setOpenId(p.id)}
+          onSave={() => toggleSave(openProduct.id)} onCompare={() => toggleCompare(openProduct.id)} onShare={() => share(openProduct)}
+        />
+      )}
       {compareProducts.length > 0 && (
         <div className="cmpbar" role="region" aria-label="Comparison">
           <div className="em" aria-hidden="true">{compareProducts.map((p) => <span key={p.id}>{initial(p.title)}</span>)}</div>
@@ -515,9 +651,9 @@ function Home() {
         </div>
       )}
       {showCompare && compareProducts.length >= 2 && <CompareModal items={compareProducts} onClose={() => setShowCompare(false)} onRemove={(id) => { const next = compare.filter((x) => x !== id); setCompare(next); if (next.length < 2) setShowCompare(false); }} />}
-      {showSaved && <SavedDrawer items={savedProducts} onClose={() => setShowSaved(false)} onRemove={toggleSave} />}
+      {showSaved && <SavedDrawer items={savedProducts} onClose={() => setShowSaved(false)} onRemove={toggleSave} onOpen={(p) => { setShowSaved(false); setOpenId(p.id); }} />}
       {toast && <div className="toast" role="status">{toast}</div>}
-      <button className={`totop ${scrolled && compareProducts.length === 0 ? '' : 'hide'}`} aria-label="Back to top" onClick={() => window.scrollTo({ top: 0 })}><IconUp /></button>
+      <button className={`totop ${scrolled && compareProducts.length === 0 && !openProduct ? '' : 'hide'}`} aria-label="Back to top" onClick={() => window.scrollTo({ top: 0 })}><IconUp /></button>
     </>
   );
 }
